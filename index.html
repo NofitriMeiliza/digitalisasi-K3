@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeTalk360 — HSE & Field Operations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulseFast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .sos-blink { animation: pulseFast 0.9s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-[#f4f5f2] text-stone-900 font-sans antialiased selection:bg-amber-300 selection:text-stone-950 min-h-screen">
+
+    <!-- ==================== HALAMAN MASUK / BUAT AKUN ==================== -->
+    <section id="auth-screen" class="min-h-screen bg-[#141715] text-stone-100 flex items-center justify-center p-4 sm:p-6">
+        <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden border border-stone-800 bg-[#1b1f1c] shadow-2xl">
+            <!-- Kiri: Identitas & Akun Cepat -->
+            <div class="md:col-span-5 p-6 sm:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-stone-800">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center font-black">
+                            <i class="fa-solid fa-helmet-safety"></i>
+                        </div>
+                        <div>
+                            <span class="font-mono text-[10px] tracking-widest uppercase text-amber-400 font-bold">FIELD SAFETY</span>
+                            <h1 class="text-xl font-extrabold tracking-tight text-white">SafeTalk360</h1>
+                        </div>
+                    </div>
+
+                    <h2 class="text-2xl font-extrabold tracking-tight text-white mt-7 leading-snug">
+                        Pantau area kerja, bahaya, inspeksi & tim di lapangan.
+                    </h2>
+                </div>
+
+                <div class="mt-8 pt-5 border-t border-stone-800 space-y-2">
+                    <p class="font-mono text-[10px] text-stone-400 uppercase">Akun Demo • Password: <span class="text-amber-400 font-bold">12345678</span></p>
+                    <button type="button" onclick="useDemoAccount('Bima Saputra', '12345678', 'worker')" class="w-full p-3 rounded-2xl bg-stone-900 hover:bg-stone-800 border border-stone-700/80 text-left transition flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-extrabold text-white">Bima Saputra</p>
+                            <p class="text-[11px] text-emerald-400 font-semibold">Pekerja • Line Produksi 1</p>
+                        </div>
+                        <span class="font-mono text-[10px] text-stone-400">12345678</span>
+                    </button>
+                    <button type="button" onclick="useDemoAccount('Nadia Pramesti', '12345678', 'hse')" class="w-full p-3 rounded-2xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-left transition flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-extrabold text-white">Nadia Pramesti</p>
+                            <p class="text-[11px] text-amber-300 font-semibold">Tim HSE • Departemen HSE</p>
+                        </div>
+                        <span class="font-mono text-[10px] text-amber-200">12345678</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kanan: Form Login & Buat Akun -->
+            <div class="md:col-span-7 bg-white text-stone-900 p-6 sm:p-8 flex flex-col justify-center">
+                <div class="grid grid-cols-2 gap-1 bg-stone-100 p-1 rounded-2xl mb-5">
+                    <button type="button" onclick="setAuthMode('login')" id="a-tab-login" class="py-2 rounded-xl text-xs font-extrabold bg-stone-950 text-white transition">Masuk</button>
+                    <button type="button" onclick="setAuthMode('reg')" id="a-tab-reg" class="py-2 rounded-xl text-xs font-extrabold text-stone-600 hover:text-stone-950 transition">Buat Akun</button>
+                </div>
+
+                <form id="login-form" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Nama</label>
+                        <input type="text" id="l-name" required value="Bima Saputra" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold focus:border-stone-950 focus:bg-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Password</label>
+                        <input type="password" id="l-pass" required value="12345678" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-mono focus:border-stone-950 focus:bg-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Peran</label>
+                        <select id="l-role" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-bold focus:border-stone-950 focus:bg-white focus:outline-none">
+                            <option value="worker">Pekerja</option>
+                            <option value="hse">HSE</option>
+                        </select>
+                    </div>
+                    <p id="l-err" class="text-xs font-bold text-red-600 hidden"></p>
+                    <button type="submit" class="w-full bg-stone-950 hover:bg-stone-800 text-white font-extrabold py-3 rounded-xl text-sm transition">
+                        Masuk
+                    </button>
+                </form>
+
+                <form id="reg-form" class="space-y-3 hidden">
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Nama Lengkap</label>
+                        <input type="text" id="r-name" required placeholder="Nama Anda" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold focus:border-stone-950 focus:bg-white focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1">Password</label>
+                            <input type="password" id="r-pass" required minlength="4" value="12345678" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-mono focus:border-stone-950 focus:bg-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1">Peran</label>
+                            <select id="r-role" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-bold focus:border-stone-950 focus:bg-white focus:outline-none">
+                                <option value="worker">Pekerja</option>
+                                <option value="hse">HSE</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Area / Bagian</label>
+                        <input type="text" id="r-area" required value="Line Produksi 1" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold focus:border-stone-950 focus:bg-white focus:outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold py-3 rounded-xl text-sm transition">
+                        Buat Akun & Masuk
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== WORKSPACE UTAMA (SIDEBAR KIRI) ==================== -->
+    <div id="app-main" class="hidden min-h-screen flex">
+        <div id="sb-overlay" onclick="toggleSb(false)" class="fixed inset-0 bg-stone-950/60 z-40 hidden lg:hidden"></div>
+
+        <!-- SIDEBAR KIRI -->
+        <aside id="left-sb" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-[#161917] text-stone-300 border-r border-stone-800 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0">
+            <div class="p-4 space-y-5 overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center font-black">
+                            <i class="fa-solid fa-helmet-safety"></i>
+                        </div>
+                        <div>
+                            <span class="font-extrabold text-white text-sm block leading-none">SafeTalk360</span>
+                            <span id="sb-ble-tag" class="font-mono text-[10px] text-sky-400">BLE-ZONE-02</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleSb(false)" class="lg:hidden text-stone-400 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <!-- Switch Peran -->
+                <div class="bg-stone-900 border border-stone-800 rounded-2xl p-1.5">
+                    <div class="grid grid-cols-2 gap-1 text-xs font-bold">
+                        <button onclick="switchRole('worker')" id="r-btn-w" class="py-1.5 rounded-xl bg-emerald-700 text-white transition">Pekerja</button>
+                        <button onclick="switchRole('hse')" id="r-btn-h" class="py-1.5 rounded-xl text-stone-400 hover:text-white transition">HSE</button>
+                    </div>
+                </div>
+
+                <!-- Menu -->
+                <div class="space-y-1">
+                    <button onclick="goPage('home')" data-p="home" class="m-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-700 text-white transition">
+                        <i class="fa-solid fa-house w-4 text-center"></i> <span>Ringkasan</span>
+                    </button>
+                    <button onclick="goPage('lapor')" data-p="lapor" class="m-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <span class="flex items-center gap-3"><i class="fa-solid fa-camera w-4 text-center text-amber-400"></i> <span>Lapor & CAPA</span></span>
+                        <span id="m-capa-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-stone-800 text-amber-300">0</span>
+                    </button>
+                    <button onclick="goPage('hiradc')" data-p="hiradc" class="m-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <i class="fa-solid fa-file-excel w-4 text-center text-emerald-400"></i> <span>HIRADC & JSA</span>
+                    </button>
+                    <button onclick="goPage('inspeksi')" data-p="inspeksi" class="m-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <i class="fa-solid fa-clipboard-check w-4 text-center text-sky-400"></i> <span>Checklist Inspeksi</span>
+                    </button>
+                    <button onclick="goPage('peta')" data-p="peta" class="m-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <i class="fa-solid fa-map-pin w-4 text-center text-rose-400"></i> <span>Peta & Bluetooth</span>
+                    </button>
+                    <button onclick="goPage('absen')" data-p="absen" class="m-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <i class="fa-solid fa-id-card w-4 text-center text-purple-400"></i> <span>Absen & Induction</span>
+                    </button>
+                    <button onclick="goPage('reward')" data-p="reward" class="m-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <i class="fa-solid fa-award w-4 text-center text-yellow-400"></i> <span>Poin & Penghargaan</span>
+                    </button>
+                    <button onclick="goPage('sos-log')" data-p="sos-log" class="m-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition">
+                        <span class="flex items-center gap-3"><i class="fa-solid fa-siren-on fa-bell w-4 text-center text-red-400"></i> <span>Log Darurat SOS</span></span>
+                        <span id="m-sos-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-stone-800 text-red-300">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-stone-800 bg-stone-900/60 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p id="sb-user" class="text-xs font-extrabold text-white truncate">Bima Saputra</p>
+                        <p id="sb-meta" class="font-mono text-[10px] text-emerald-400">PEKERJA • 120 PTS</p>
+                    </div>
+                    <button onclick="openModal('sos-picker')" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono text-[11px] font-extrabold shrink-0">
+                        SOS
+                    </button>
+                </div>
+                <button onclick="signOut()" class="w-full py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold transition">Keluar</button>
+            </div>
+        </aside>
+
+        <!-- KONTEN KANAN -->
+        <div class="flex-1 min-w-0 flex flex-col">
+            <!-- BANNER DARURAT SOS AKTIF (MUNCUL SAAT SOS DITEKAN) -->
+            <div id="active-sos-banner" class="hidden bg-red-600 text-white px-4 sm:px-7 py-3 flex flex-wrap items-center justify-between gap-3 sos-blink z-30">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-circle-exclamation text-lg"></i>
+                    <div>
+                        <p id="sos-banner-title" class="text-xs sm:text-sm font-extrabold uppercase">DARURAT SOS AKTIF</p>
+                        <p id="sos-banner-sub" class="text-[11px] text-red-100"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="stopAlarmSound()" class="px-3 py-1.5 rounded-xl bg-white text-red-700 font-extrabold text-xs">
+                        Matikan Alarm
+                    </button>
+                    <button onclick="goPage('sos-log')" class="px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-xs">
+                        Lihat Log SOS
+                    </button>
+                </div>
+            </div>
+
+            <!-- Topbar -->
+            <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-stone-200 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSb(true)" class="lg:hidden w-9 h-9 rounded-xl bg-stone-900 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2 id="pg-title" class="text-base sm:text-lg font-extrabold text-stone-950 leading-tight">Ringkasan</h2>
+                        <p id="pg-sub" class="text-xs text-stone-500 hidden sm:block">Aktivitas keselamatan, temuan, inspeksi & penghargaan</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="goPage('reward')" class="hidden sm:inline-flex items-center gap-1.5 font-mono text-xs font-extrabold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-300">
+                        <i class="fa-solid fa-medal text-amber-600"></i> <span id="top-pts">120</span> PTS
+                    </button>
+                    <button onclick="openModal('sos-picker')" class="bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl transition">
+                        SOS Darurat
+                    </button>
+                </div>
+            </header>
+
+            <main class="p-4 sm:p-7 max-w-6xl w-full mx-auto space-y-6">
+
+                <!-- ==================== 1. RINGKASAN ==================== -->
+                <section id="page-home" class="space-y-6">
+                    <!-- Papan Penghargaan -->
+                    <div class="bg-[#161917] text-white rounded-3xl p-5 sm:p-6 border border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="font-mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-950 uppercase">PENGHARGAAN K3</span>
+                            <h3 id="home-award-title" class="text-base sm:text-lg font-extrabold mt-1.5">Safety Champion: Bima Saputra (+50 PTS)</h3>
+                            <p id="home-award-sub" class="text-xs text-stone-300 mt-0.5">Reward: Voucher Kantin & Pin K3</p>
+                        </div>
+                        <button onclick="goPage('reward')" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-extrabold shrink-0 transition">
+                            Buka Papan Reward
+                        </button>
+                    </div>
+
+                    <!-- Metrik -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-3xl p-5 border border-stone-200">
+                            <p class="font-mono text-[10px] text-stone-400 font-bold uppercase">Zero LTI</p>
+                            <p class="font-mono text-3xl font-extrabold text-stone-950 mt-1">418 <span class="text-xs font-sans text-stone-400">Hari</span></p>
+                            <p class="text-[11px] text-emerald-700 font-semibold mt-1.5">Target 500 hari</p>
+                        </div>
+                        <div class="bg-white rounded-3xl p-5 border border-stone-200">
+                            <p class="font-mono text-[10px] text-stone-400 font-bold uppercase">Laporan Aktif</p>
+                            <p id="h-rep-cnt" class="font-mono text-3xl font-extrabold text-stone-950 mt-1">0</p>
+                            <button onclick="goPage('lapor')" class="text-[11px] text-amber-700 font-bold mt-1.5 hover:underline">Lihat & lapor →</button>
+                        </div>
+                        <div class="bg-white rounded-3xl p-5 border border-stone-200">
+                            <p class="font-mono text-[10px] text-stone-400 font-bold uppercase">HIRADC & JSA</p>
+                            <p id="h-hj-cnt" class="font-mono text-3xl font-extrabold text-stone-950 mt-1">0</p>
+                            <button onclick="goPage('hiradc')" class="text-[11px] text-emerald-700 font-bold mt-1.5 hover:underline">Kelola Excel →</button>
+                        </div>
+                        <div class="bg-white rounded-3xl p-5 border border-stone-200">
+                            <p class="font-mono text-[10px] text-stone-400 font-bold uppercase">Absen & Induction</p>
+                            <p id="h-att-cnt" class="font-mono text-3xl font-extrabold text-stone-950 mt-1">0</p>
+                            <button onclick="goPage('absen')" class="text-[11px] text-sky-700 font-bold mt-1.5 hover:underline">Catat absen →</button>
+                        </div>
+                    </div>
+
+                    <!-- Fitur Kesiapan APD Sebelum Masuk Area (Responsif & Terhubung) -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-base font-extrabold text-stone-950">Cek Kesiapan APD & Zona Kerja</h3>
+                                <p class="text-xs text-stone-500">Pilih zona kerja dan verifikasi kelengkapan APD sebelum mulai bekerja.</p>
+                            </div>
+                            <span id="apd-check-status" class="font-mono text-xs font-bold px-3 py-1 rounded-xl bg-stone-100 text-stone-700">Belum dicek</span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <select id="apd-zone-sel" onchange="updateApdHint()" class="rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-xs font-bold">
+                                <option value="Line Produksi 1">Line Produksi 1</option>
+                                <option value="Line Produksi 2 (Welding)">Line Produksi 2 (Welding)</option>
+                                <option value="Gudang & Loading Dock B">Gudang & Loading Dock B</option>
+                                <option value="Ruang Kompresor & Genset">Ruang Kompresor & Genset</option>
+                            </select>
+                            <div id="apd-req-box" class="flex-1 rounded-xl bg-stone-50 border border-stone-200 px-3.5 py-2.5 text-xs text-stone-700 flex items-center"></div>
+                            <button onclick="confirmApdReady()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold shrink-0 transition">
+                                Konfirmasi APD Lengkap
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grafik & Temuan Terbaru -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-5 border border-stone-200">
+                            <h3 class="text-sm font-extrabold text-stone-950">Sebaran Temuan</h3>
+                            <p class="text-xs text-stone-500 mb-3">Near-Miss, Bahaya & Insiden</p>
+                            <div class="h-52"><canvas id="homeChart"></canvas></div>
+                        </div>
+                        <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-stone-200 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-extrabold text-stone-950">Temuan & Near-Miss Terbaru</h3>
+                                <button onclick="goPage('peta')" class="text-xs font-bold text-sky-700 hover:underline">Lihat Peta →</button>
+                            </div>
+                            <div id="home-recent" class="space-y-2.5"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. LAPOR & CAPA ==================== -->
+                <section id="page-lapor" class="hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-stone-200 h-fit">
+                            <h3 class="text-lg font-extrabold text-stone-950">Lapor Bahaya / Near-Miss</h3>
+                            <p class="text-xs text-stone-500 mb-4">+25 PTS saat kirim • +30 PTS saat CAPA diverifikasi Selesai oleh HSE.</p>
+
+                            <form id="form-lapor" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-700 mb-1">Kategori</label>
+                                    <select id="l-type" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold">
+                                        <option value="Near-Miss">Near-Miss</option>
+                                        <option value="Potensi Bahaya">Potensi Bahaya</option>
+                                        <option value="Insiden / Cedera">Insiden / Cedera</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-stone-700 mb-1">Risiko</label>
+                                        <select id="l-sev" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-semibold">
+                                            <option value="Rendah">Rendah</option>
+                                            <option value="Sedang" selected>Sedang</option>
+                                            <option value="Tinggi">Tinggi</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-stone-700 mb-1">Zona</label>
+                                        <select id="l-zone" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-semibold">
+                                            <option value="Line Produksi 1">Line Produksi 1</option>
+                                            <option value="Line Produksi 2 (Welding)">Line Produksi 2 (Welding)</option>
+                                            <option value="Gudang & Loading Dock B">Gudang & Loading Dock B</option>
+                                            <option value="Ruang Kompresor & Genset">Ruang Kompresor & Genset</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-700 mb-1">Judul Kejadian</label>
+                                    <input type="text" id="l-title" required placeholder="Contoh: Near-miss forklift nyaris menabrak rak" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-700 mb-1">Detail & Tindakan Awal</label>
+                                    <textarea id="l-desc" rows="2.5" required placeholder="Kronologi dan langkah pengamanan..." class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-stone-700 mb-1">Foto Bukti</label>
+                                    <div class="border-2 border-dashed border-stone-300 rounded-2xl p-3 text-center bg-stone-50 relative hover:bg-stone-100 transition">
+                                        <input type="file" id="l-photo" accept="image/*" capture="environment" onchange="handlePhoto(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        <div id="ph-empty">
+                                            <i class="fa-solid fa-camera text-lg text-stone-400 mb-1"></i>
+                                            <p class="text-xs font-bold text-stone-700">Unggah / Ambil Foto</p>
+                                        </div>
+                                        <div id="ph-box" class="hidden flex flex-col items-center">
+                                            <img id="ph-img" src="" alt="Bukti" class="max-h-36 rounded-xl object-cover border border-stone-200">
+                                            <button type="button" onclick="removePhoto(event)" class="relative z-10 mt-1.5 text-xs font-bold text-red-600 hover:underline">Hapus Foto</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full bg-stone-950 hover:bg-stone-800 text-white font-extrabold py-3 rounded-xl text-xs transition">
+                                    Kirim Laporan
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-3">
+                            <h3 class="text-base font-extrabold text-stone-950">Daftar Laporan & CAPA</h3>
+                            <div id="capa-cards" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 3. HIRADC & JSA (EXCEL) ==================== -->
+                <section id="page-hiradc" class="hidden space-y-5">
+                    <div class="bg-white rounded-3xl p-6 border border-stone-200 space-y-5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-stone-100">
+                            <div>
+                                <h3 class="text-lg font-extrabold text-stone-950">HIRADC & JSA (Template & Excel)</h3>
+                                <p class="text-xs text-stone-500">Gunakan template standar, impor CSV, atau unduh file Excel (`.xls`).</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold text-xs cursor-pointer transition">
+                                    <i class="fa-solid fa-file-import text-sky-700 mr-1"></i> Impor CSV
+                                    <input type="file" accept=".csv,.txt" onchange="importCsv(event)" class="hidden">
+                                </label>
+                                <button onclick="exportHiradcExcel()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs transition">
+                                    <i class="fa-solid fa-file-excel mr-1"></i> Ekspor Excel (.xls)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <span class="text-xs font-bold text-stone-800">Template Standar Perusahaan:</span>
+                            <div class="flex gap-2">
+                                <select id="tpl-pick" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold">
+                                    <option value="welding">Welding & Hot Work</option>
+                                    <option value="forklift">Forklift & Loading Dock</option>
+                                    <option value="loto">LOTO & Panel Listrik</option>
+                                </select>
+                                <button type="button" onclick="loadTemplate()" class="px-3.5 py-2 rounded-xl bg-stone-950 text-white text-xs font-extrabold">Terapkan</button>
+                            </div>
+                        </div>
+
+                        <form id="form-hj" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+                            <select id="hj-kind" class="md:col-span-2 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 font-bold">
+                                <option value="HIRADC & JSA">HIRADC & JSA</option>
+                                <option value="HIRADC">HIRADC</option>
+                                <option value="JSA">JSA</option>
+                            </select>
+                            <input type="text" id="hj-act" required placeholder="Aktivitas" class="md:col-span-3 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2">
+                            <input type="text" id="hj-step" required placeholder="Langkah JSA" class="md:col-span-3 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2">
+                            <input type="text" id="hj-haz" required placeholder="Bahaya" class="md:col-span-4 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2">
+
+                            <div class="md:col-span-2 flex items-center gap-1">
+                                <span class="font-bold text-stone-500">L:</span>
+                                <select id="hj-l" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-2 py-2 font-bold">
+                                    <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2 flex items-center gap-1">
+                                <span class="font-bold text-stone-500">S:</span>
+                                <select id="hj-s" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-2 py-2 font-bold">
+                                    <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
+                                </select>
+                            </div>
+                            <input type="text" id="hj-ctrl" required placeholder="Pengendalian & APD" class="md:col-span-5 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2">
+                            <button type="submit" class="md:col-span-3 bg-stone-950 hover:bg-stone-800 text-white font-extrabold rounded-xl py-2 px-3">Tambah</button>
+                        </form>
+
+                        <div class="overflow-x-auto border border-stone-200 rounded-2xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-stone-950 text-white font-mono text-[11px]">
+                                    <tr>
+                                        <th class="p-3">Tipe</th>
+                                        <th class="p-3">Aktivitas</th>
+                                        <th class="p-3">Langkah</th>
+                                        <th class="p-3">Bahaya</th>
+                                        <th class="p-3">Skor</th>
+                                        <th class="p-3">Level</th>
+                                        <th class="p-3">Pengendalian</th>
+                                        <th class="p-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="hj-tbody" class="divide-y divide-stone-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 4. CHECKLIST INSPEKSI ==================== -->
+                <section id="page-inspeksi" class="hidden">
+                    <div class="bg-white rounded-3xl p-6 border border-stone-200 space-y-5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-stone-100">
+                            <div>
+                                <h3 class="text-lg font-extrabold text-stone-950">Checklist Inspeksi K3</h3>
+                                <p class="text-xs text-stone-500">Temuan otomatis masuk CAPA (+20 PTS) • Ekspor ke Excel atau PDF.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="insp-cat" onchange="renderInsp()" class="rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold">
+                                    <option value="apar">APAR & Hydrant</option>
+                                    <option value="apd">APD & Kebisingan</option>
+                                    <option value="listrik">Kelistrikan & LOTO</option>
+                                    <option value="housekeeping">5R & Jalur Evakuasi</option>
+                                </select>
+                                <span id="insp-pct" class="px-3 py-1.5 rounded-xl bg-stone-950 text-amber-400 font-mono text-xs font-extrabold">75%</span>
+                                <button onclick="exportInspXls()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white font-extrabold text-xs">Excel</button>
+                                <button onclick="exportInspPdf()" class="px-3.5 py-2 rounded-xl bg-rose-700 text-white font-extrabold text-xs">PDF</button>
+                            </div>
+                        </div>
+
+                        <div id="insp-rows" class="divide-y divide-stone-100"></div>
+
+                        <div class="pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p id="insp-info" class="text-xs text-stone-500"></p>
+                            <button onclick="saveInsp()" class="bg-stone-950 hover:bg-stone-800 text-white font-extrabold text-xs px-5 py-3 rounded-xl transition">
+                                Simpan Inspeksi
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5. PETA & BLUETOOTH ==================== -->
+                <section id="page-peta" class="hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-stone-200 space-y-3">
+                            <h3 class="text-base font-extrabold text-stone-950">Peta Bahaya & Near-Miss</h3>
+                            <div id="map-view" class="w-full h-96 rounded-2xl border border-stone-200 z-10"></div>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-5 border border-stone-200 space-y-4">
+                            <div>
+                                <h3 class="text-base font-extrabold text-stone-950">Bluetooth Beacon Proximity</h3>
+                                <p class="text-xs text-stone-500">Klik zona untuk simulasi deteksi kedekatan beacon.</p>
+                            </div>
+
+                            <!-- Panel Respons Aktif Beacon -->
+                            <div id="ble-active-card" class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs space-y-1"></div>
+
+                            <div id="ble-zones" class="space-y-2"></div>
+
+                            <button onclick="scanBle()" class="w-full py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-extrabold text-xs transition">
+                                <i class="fa-brands fa-bluetooth-b mr-1"></i> Pindai Web Bluetooth
+                            </button>
+                            <p id="ble-scan-note" class="text-[11px] text-stone-500 text-center"></p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 6. ABSEN & INDUCTION ==================== -->
+                <section id="page-absen" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-stone-200 space-y-4">
+                            <h3 class="text-base font-extrabold text-stone-950">Absen Harian</h3>
+                            <form id="form-absen" class="space-y-3">
+                                <select id="ab-zone" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold">
+                                    <option value="Line Produksi 1">Line Produksi 1</option>
+                                    <option value="Line Produksi 2 (Welding)">Line Produksi 2 (Welding)</option>
+                                    <option value="Gudang & Loading Dock B">Gudang & Loading Dock B</option>
+                                    <option value="Ruang Kompresor & Genset">Ruang Kompresor & Genset</option>
+                                </select>
+                                <select id="ab-fit" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold">
+                                    <option value="Fit — Siap Kerja">Fit — Siap Kerja</option>
+                                    <option value="Perlu Evaluasi">Perlu Evaluasi</option>
+                                </select>
+                                <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition">
+                                    Catat Absen
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-stone-200 space-y-4">
+                            <h3 class="text-base font-extrabold text-stone-950">Absen Safety Induction (+15 PTS)</h3>
+                            <form id="form-ind" class="space-y-3">
+                                <select id="ind-topik" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-semibold">
+                                    <option value="General Safety Induction Pabrik">General Safety Induction Pabrik</option>
+                                    <option value="Induction Welding & Hot Work">Induction Welding & Hot Work</option>
+                                    <option value="Induction Forklift & Logistik">Induction Forklift & Logistik</option>
+                                </select>
+                                <label class="flex items-center gap-2.5 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200 cursor-pointer">
+                                    <input type="checkbox" required class="accent-emerald-700">
+                                    <span>Saya memahami jalur evakuasi, APAR, APD & pelaporan near-miss.</span>
+                                </label>
+                                <button type="submit" class="w-full bg-stone-950 hover:bg-stone-800 text-white font-extrabold py-2.5 rounded-xl text-xs transition">
+                                    Konfirmasi Safety Induction
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 border border-stone-200">
+                        <h3 class="text-sm font-extrabold text-stone-950 mb-3">Riwayat Absen & Induction</h3>
+                        <div id="ab-logs" class="divide-y divide-stone-100 text-xs"></div>
+                    </div>
+                </section>
+
+                <!-- ==================== 7. POIN & PENGHARGAAN ==================== -->
+                <section id="page-reward" class="hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-stone-200 h-fit space-y-3.5">
+                            <h3 class="text-base font-extrabold text-stone-950">Beri Penghargaan & Reward</h3>
+                            <p class="text-xs text-stone-500">Mode <strong>HSE</strong> dapat mempublikasikan penghargaan & reward ke papan pengumuman.</p>
+                            <form id="form-aw" class="space-y-3 text-xs">
+                                <input type="text" id="aw-who" required value="Bima Saputra" placeholder="Nama penerima" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-semibold">
+                                <select id="aw-title" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-bold">
+                                    <option value="Safety Champion">Safety Champion</option>
+                                    <option value="Near-Miss Spotter">Near-Miss Spotter</option>
+                                    <option value="Zero Violation Hero">Zero Violation Hero</option>
+                                </select>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <input type="number" id="aw-pts" min="10" max="500" value="50" class="rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 font-mono font-bold">
+                                    <input type="text" id="aw-rew" required value="Voucher Makan & Pin K3" class="rounded-xl border border-stone-300 bg-stone-50 px-3 py-2">
+                                </div>
+                                <input type="text" id="aw-note" required value="Aktif lapor temuan & ikut safety induction" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5">
+                                <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold py-2.5 rounded-xl transition">
+                                    Publikasikan Penghargaan
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="bg-white rounded-3xl p-6 border border-stone-200 space-y-3">
+                                <h3 class="text-base font-extrabold text-stone-950">Papan Pengumuman Penghargaan</h3>
+                                <div id="aw-list" class="space-y-3"></div>
+                            </div>
+                            <div class="bg-white rounded-3xl p-6 border border-stone-200 space-y-2.5">
+                                <h3 class="text-sm font-extrabold text-stone-950">Peringkat Poin</h3>
+                                <div id="lb-list" class="space-y-2 text-xs"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 8. LOG DARURAT SOS (ERT) ==================== -->
+                <section id="page-sos-log" class="hidden">
+                    <div class="bg-white rounded-3xl p-6 border border-stone-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                            <div>
+                                <h3 class="text-lg font-extrabold text-stone-950">Log Panggilan Darurat SOS (ERT)</h3>
+                                <p class="text-xs text-stone-500">Setiap tekanan SOS tercatat di sini lengkap dengan waktu, lokasi & status respon.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="stopAlarmSound()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold text-xs">
+                                    Matikan Alarm
+                                </button>
+                                <button onclick="openModal('sos-picker')" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs">
+                                    + Picu SOS Baru
+                                </button>
+                            </div>
+                        </div>
+                        <div id="sos-log-list" class="space-y-3 text-xs"></div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Pilih Jenis SOS -->
+    <div id="sos-picker" class="fixed inset-0 bg-stone-950/75 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
+            <div class="bg-red-600 text-white p-4 flex items-center justify-between">
+                <span class="font-extrabold text-sm">PANGGILAN DARURAT SOS</span>
+                <button onclick="closeModal('sos-picker')" class="text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-2 text-xs font-bold">
+                <button onclick="activateSos('Kebakaran / Asap')" class="w-full p-3.5 rounded-2xl bg-red-50 hover:bg-red-100 text-red-950 text-left flex items-center justify-between">
+                    <span>🔥 Kebakaran / Asap</span>
+                    <span class="font-mono text-[10px] text-red-700">ALARM ERT</span>
+                </button>
+                <button onclick="activateSos('Cedera / Darurat Medis')" class="w-full p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-left flex items-center justify-between">
+                    <span>🩺 Cedera / Darurat Medis</span>
+                    <span class="font-mono text-[10px] text-amber-800">P3K & EVAKUASI</span>
+                </button>
+                <button onclick="activateSos('Tumpahan / Gas B3')" class="w-full p-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-left flex items-center justify-between">
+                    <span>☣️ Tumpahan / Gas B3</span>
+                    <span class="font-mono text-[10px] text-stone-700">HAZMAT ERT</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal CAPA -->
+    <div id="capa-modal" class="fixed inset-0 bg-stone-950/75 hidden items-center justify-center p-4 z-50">
+        <div id="capa-modal-box" class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-stone-950 text-white px-4 py-3 rounded-2xl text-xs font-semibold border border-stone-800 shadow-xl transform translate-y-16 opacity-0 transition-all duration-200 z-50">
+        <span id="toast-txt">Tersimpan</span>
+    </div>
+
+    <script>
+        const ZONES = {
+            'Line Produksi 1': { lat: -6.2297, lng: 106.8295, ble: 'BLE-ZONE-01', rssi: '-57 dBm', dist: '~2.1 m', apd: 'Safety Shoes, Earplug, Safety Glasses' },
+            'Line Produksi 2 (Welding)': { lat: -6.2304, lng: 106.8308, ble: 'BLE-ZONE-02', rssi: '-60 dBm', dist: '~3.4 m', apd: 'Welding Shield, Apron Kulit, Sarung Tangan Las' },
+            'Gudang & Loading Dock B': { lat: -6.2289, lng: 106.8312, ble: 'BLE-ZONE-03', rssi: '-54 dBm', dist: '~1.6 m', apd: 'Safety Shoes, Rompi Reflektif, Helm' },
+            'Ruang Kompresor & Genset': { lat: -6.2311, lng: 106.8289, ble: 'BLE-ZONE-04', rssi: '-63 dBm', dist: '~4.5 m', apd: 'Earplug + Earmuff (>85 dB), Safety Shoes' }
+        };
+
+        const TEMPLATES = {
+            welding: [{ kind: 'HIRADC & JSA', act: 'Pengelasan Rangka', step: 'Persiapan area & las titik', haz: 'Percikan api & asap las', l: 3, s: 4, ctrl: 'Welding screen, area bebas bahan mudah terbakar, welding shield' }],
+            forklift: [{ kind: 'HIRADC & JSA', act: 'Bongkar Muat', step: 'Manuver forklift di loading dock', haz: 'Near-miss / tabrakan pejalan kaki', l: 3, s: 4, ctrl: 'Kecepatan maks 5 km/jam, jalur pejalan kaki terpisah, rompi reflektif' }],
+            loto: [{ kind: 'HIRADC & JSA', act: 'Perawatan Panel', step: 'Isolasi energi & cek tegangan', haz: 'Sengatan listrik / arc flash', l: 2, s: 5, ctrl: 'LOTO personal, zero energy check, sarung tangan isolasi' }]
+        };
+
+        const INSP_ITEMS = {
+            apar: [
+                { id: 'a1', text: 'Pin pengaman & segel APAR utuh', status: 'pass' },
+                { id: 'a2', text: 'Jarum tekanan di zona hijau', status: 'pass' },
+                { id: 'a3', text: 'Selang & nozzle layak pakai', status: 'pass' },
+                { id: 'a4', text: 'Akses APAR bebas hambatan', status: 'fail' }
+            ],
+            apd: [
+                { id: 'p1', text: 'Safety shoes digunakan', status: 'pass' },
+                { id: 'p2', text: 'Pelindung telinga dipakai di zona bising', status: 'pass' },
+                { id: 'p3', text: 'Pelindung mata/wajah sesuai pekerjaan', status: 'pass' },
+                { id: 'p4', text: 'APD dalam kondisi baik', status: 'fail' }
+            ],
+            listrik: [
+                { id: 'l1', text: 'Pintu panel tertutup & terkunci', status: 'pass' },
+                { id: 'l2', text: 'Label bahaya listrik terpasang', status: 'pass' },
+                { id: 'l3', text: 'Kabel tidak terkelupas', status: 'pass' }
+            ],
+            housekeeping: [
+                { id: 'h1', text: 'Jalur pejalan kaki bersih', status: 'pass' },
+                { id: 'h2', text: 'Lantai kering & bebas oli', status: 'pass' },
+                { id: 'h3', text: 'Jalur evakuasi bebas hambatan', status: 'pass' }
+            ]
+        };
+
+        const STORE_KEY = 'safetalk360_v7_sos_ready';
+        const seed = {
+            accounts: [
+                { name: 'Bima Saputra', password: '12345678', role: 'worker', area: 'Line Produksi 1', points: 120 },
+                { name: 'Nadia Pramesti', password: '12345678', role: 'hse', area: 'Departemen HSE', points: 90 }
+            ],
+            user: { name: 'Bima Saputra', role: 'worker', area: 'Line Produksi 1', points: 120 },
+            beacon: 'Line Produksi 2 (Welding)',
+            apdConfirmedZone: null,
+            reports: [
+                {
+                    id: 'NM-401', type: 'Near-Miss', severity: 'Sedang', zone: 'Gudang & Loading Dock B',
+                    title: 'Near-miss forklift berhenti mendadak di jalur basah',
+                    desc: 'Lantai basah; tidak ada korban maupun kerusakan.',
+                    photo: null, reporter: 'Bima Saputra', status: 'Open',
+                    capa: 'Pasang anti-slip mat & briefing operator.', rewardGiven: false
+                }
+            ],
+            hiradc: [
+                { id: 'HJ-1', kind: 'HIRADC & JSA', act: 'Pengelasan Rangka', step: 'Persiapan area & las titik', haz: 'Percikan api & asap las', l: 3, s: 4, ctrl: 'Welding screen, area bebas bahan mudah terbakar, welding shield' }
+            ],
+            attendances: [
+                { id: 'AT-1', kind: 'ABSEN MASUK', user: 'Bima Saputra', area: 'Line Produksi 1', detail: 'Fit — Siap Kerja', time: '07:35 WIB' },
+                { id: 'IN-1', kind: 'SAFETY INDUCTION', user: 'Bima Saputra', area: 'Line Produksi 2 (Welding)', detail: 'General Safety Induction Pabrik', time: '07:50 WIB' }
+            ],
+            awards: [
+                { id: 'AW-1', recipient: 'Bima Saputra', title: 'Safety Champion', points: 50, reward: 'Voucher Kantin & Pin K3', note: 'Aktif lapor temuan & ikut safety induction', by: 'Nadia Pramesti (HSE)' }
+            ],
+            sosLogs: []
+        };
+
+        let db = JSON.parse(localStorage.getItem(STORE_KEY)) || JSON.parse(JSON.stringify(seed));
+        let photoUrl = null;
+        let mapRef = null;
+        let mapGrp = null;
+        let chartRef = null;
+        let alarmCtx = null;
+        let alarmTimer = null;
+        let activeSosEvent = null;
+
+        function persist() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+        function notify(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-txt').textContent = msg;
+            el.classList.remove('translate-y-16', 'opacity-0');
+            setTimeout(() => el.classList.add('translate-y-16', 'opacity-0'), 3000);
+        }
+
+        function addPts(name, n) {
+            const acc = db.accounts.find(a => a.name.toLowerCase() === name.toLowerCase());
+            if (acc) acc.points = (acc.points || 0) + n;
+            if (db.user.name.toLowerCase() === name.toLowerCase()) db.user.points = (db.user.points || 0) + n;
+        }
+
+        // ==================== ALARM SOS (WEB AUDIO) ====================
+        function startAlarmSound() {
+            stopAlarmSound();
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                alarmCtx = new AudioCtx();
+                let high = true;
+                alarmTimer = setInterval(() => {
+                    if (!alarmCtx) return;
+                    const osc = alarmCtx.createOscillator();
+                    const gain = alarmCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = high ? 880 : 620;
+                    gain.gain.value = 0.08;
+                    osc.connect(gain);
+                    gain.connect(alarmCtx.destination);
+                    osc.start();
+                    osc.stop(alarmCtx.currentTime + 0.25);
+                    high = !high;
+                }, 320);
+            } catch (_) {}
+        }
+
+        function stopAlarmSound() {
+            if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+            if (alarmCtx) { alarmCtx.close().catch(() => {}); alarmCtx = null; }
+        }
+
+        function activateSos(kind) {
+            closeModal('sos-picker');
+            const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+            const ev = {
+                id: 'SOS-' + Math.floor(100 + Math.random() * 899),
+                kind,
+                sender: db.user.name,
+                role: db.user.role.toUpperCase(),
+                zone: db.beacon,
+                time: now,
+                status: 'AKTIF'
+            };
+            db.sosLogs.unshift(ev);
+            activeSosEvent = ev;
+            persist();
+            startAlarmSound();
+            renderSosUI();
+            renderAll();
+            notify(`ALARM SOS AKTIF: ${kind} (${db.beacon})`);
+        }
+
+        function resolveSos(id) {
+            const item = db.sosLogs.find(x => x.id === id);
+            if (item) item.status = 'DITANGANI HSE';
+            if (activeSosEvent?.id === id) {
+                activeSosEvent = null;
+                stopAlarmSound();
+            }
+            persist();
+            renderSosUI();
+            renderAll();
+            toast(`SOS ${id} ditandai ditangani`);
+        }
+
+        function renderSosUI() {
+            const banner = document.getElementById('active-sos-banner');
+            if (activeSosEvent) {
+                banner.classList.remove('hidden');
+                document.getElementById('sos-banner-title').textContent = `DARURAT SOS: ${activeSosEvent.kind} (${activeSosEvent.id})`;
+                document.getElementById('sos-banner-sub').textContent = `Pelapor: ${activeSosEvent.sender} • Zona: ${activeSosEvent.zone} • ${activeSosEvent.time}`;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            const activeCount = db.sosLogs.filter(x => x.status === 'AKTIF').length;
+            document.getElementById('m-sos-badge').textContent = activeCount;
+            document.getElementById('m-sos-badge').className = activeCount
+                ? 'font-mono text-[10px] px-2 py-0.5 rounded bg-red-600 text-white font-extrabold'
+                : 'font-mono text-[10px] px-2 py-0.5 rounded bg-stone-800 text-stone-300';
+
+            const listEl = document.getElementById('sos-log-list');
+            if (!db.sosLogs.length) {
+                listEl.innerHTML = `<p class="text-stone-400 py-4">Belum ada panggilan darurat SOS tercatat.</p>`;
+                return;
+            }
+            listEl.innerHTML = db.sosLogs.map(s => `
+                <div class="p-4 rounded-2xl border ${s.status === 'AKTIF' ? 'bg-red-50 border-red-300' : 'bg-stone-50 border-stone-200'} flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-stone-500">${s.id}</span>
+                            <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded ${s.status === 'AKTIF' ? 'bg-red-600 text-white' : 'bg-emerald-100 text-emerald-900'}">${s.status}</span>
+                        </div>
+                        <p class="font-extrabold text-sm text-stone-950 mt-1">${s.kind}</p>
+                        <p class="text-stone-600">Oleh: <strong>${s.sender}</strong> (${s.role}) • Zona: <strong>${s.zone}</strong> • ${s.time}</p>
+                    </div>
+                    ${s.status === 'AKTIF' ? `<button onclick="resolveSos('${s.id}')" class="px-3.5 py-2 rounded-xl bg-stone-950 text-white font-extrabold">Tandai Ditangani</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // ==================== AUTH & ROLE ====================
+        function useDemoAccount(name, pass, role) {
+            setAuthMode('login');
+            document.getElementById('l-name').value = name;
+            document.getElementById('l-pass').value = pass;
+            document.getElementById('l-role').value = role;
+            document.getElementById('l-err').classList.add('hidden');
+        }
+
+        function setAuthMode(m) {
+            const isL = m === 'login';
+            document.getElementById('login-form').classList.toggle('hidden', !isL);
+            document.getElementById('reg-form').classList.toggle('hidden', isL);
+            document.getElementById('a-tab-login').className = isL ? 'py-2 rounded-xl text-xs font-extrabold bg-stone-950 text-white transition' : 'py-2 rounded-xl text-xs font-extrabold text-stone-600 hover:text-stone-950 transition';
+            document.getElementById('a-tab-reg').className = !isL ? 'py-2 rounded-xl text-xs font-extrabold bg-stone-950 text-white transition' : 'py-2 rounded-xl text-xs font-extrabold text-stone-600 hover:text-stone-950 transition';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const name = document.getElementById('l-name').value.trim();
+            const pass = document.getElementById('l-pass').value;
+            const role = document.getElementById('l-role').value;
+            const err = document.getElementById('l-err');
+
+            const acc = db.accounts.find(a => a.name.toLowerCase() === name.toLowerCase());
+            if (acc && acc.password !== pass) {
+                err.textContent = 'Password salah.';
+                err.classList.remove('hidden');
+                return;
+            }
+            if (!acc) {
+                db.accounts.push({ name, password: pass, role, area: role === 'hse' ? 'Departemen HSE' : 'Line Produksi 1', points: 50 });
+            }
+            const cur = db.accounts.find(a => a.name.toLowerCase() === name.toLowerCase());
+            err.classList.add('hidden');
+            db.user = { name: cur.name, role, area: cur.area, points: cur.points || 50 };
+            persist();
+            openApp();
+        });
+
+        document.getElementById('reg-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const name = document.getElementById('r-name').value.trim();
+            const password = document.getElementById('r-pass').value;
+            const role = document.getElementById('r-role').value;
+            const area = document.getElementById('r-area').value.trim();
+
+            const idx = db.accounts.findIndex(a => a.name.toLowerCase() === name.toLowerCase());
+            const item = { name, password, role, area, points: 50 };
+            if (idx >= 0) db.accounts[idx] = item; else db.accounts.push(item);
+
+            db.user = { ...item };
+            persist();
+            e.target.reset();
+            openApp();
+            toast(`Akun ${name} siap digunakan`);
+        });
+
+        function openApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-main').classList.remove('hidden');
+            renderAll();
+            renderSosUI();
+            toast(`Masuk sebagai ${db.user.name}`);
+        }
+
+        function signOut() {
+            stopAlarmSound();
+            document.getElementById('app-main').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        function switchRole(role) {
+            db.user.role = role;
+            const match = db.accounts.find(a => a.role === role);
+            if (match && (db.user.name === 'Bima Saputra' || db.user.name === 'Nadia Pramesti')) {
+                db.user.name = match.name;
+                db.user.area = match.area;
+                db.user.points = match.points || 0;
+            }
+            persist();
+            renderAll();
+            toast(`Peran aktif: ${role === 'hse' ? 'HSE' : 'Pekerja'}`);
+        }
+
+        // ==================== NAVIGASI ====================
+        function toggleSb(open) {
+            const sb = document.getElementById('left-sb');
+            const bg = document.getElementById('sb-overlay');
+            if (open) { sb.classList.remove('-translate-x-full'); bg.classList.remove('hidden'); }
+            else { sb.classList.add('-translate-x-full'); bg.classList.add('hidden'); }
+        }
+
+        const PG_META = {
+            home: ['Ringkasan', 'Aktivitas keselamatan, temuan, inspeksi & penghargaan'],
+            lapor: ['Lapor & CAPA', 'Pelaporan bahaya / near-miss berfoto & tindak lanjut CAPA'],
+            hiradc: ['HIRADC & JSA', 'Template standar perusahaan, impor CSV & ekspor Excel'],
+            inspeksi: ['Checklist Inspeksi', 'Inspeksi rutin dengan ekspor Excel & PDF'],
+            peta: ['Peta & Bluetooth', 'Peta bahaya/near-miss & deteksi beacon zona'],
+            absen: ['Absen & Induction', 'Absen harian fit-to-work & orientasi keselamatan'],
+            reward: ['Poin & Penghargaan', 'Papan pengumuman penghargaan & peringkat poin'],
+            'sos-log': ['Log Darurat SOS', 'Riwayat panggilan darurat & status penanganan ERT']
+        };
+
+        function goPage(key) {
+            ['home', 'lapor', 'hiradc', 'inspeksi', 'peta', 'absen', 'reward', 'sos-log'].forEach(p => {
+                document.getElementById(`page-${p}`).classList.toggle('hidden', p !== key);
+            });
+            document.querySelectorAll('.m-btn').forEach(btn => {
+                const on = btn.dataset.p === key;
+                btn.className = on
+                    ? 'm-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-700 text-white transition'
+                    : 'm-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-stone-300 hover:bg-stone-900 hover:text-white transition';
+            });
+            const m = PG_META[key] || ['SafeTalk360', ''];
+            document.getElementById('pg-title').textContent = m[0];
+            document.getElementById('pg-sub').textContent = m[1];
+            toggleSb(false);
+            if (key === 'peta') setTimeout(drawMap, 120);
+            if (key === 'sos-log') renderSosUI();
+        }
+
+        // ==================== APD QUICK CHECK ====================
+        function updateApdHint() {
+            const zName = document.getElementById('apd-zone-sel').value;
+            const z = ZONES[zName];
+            document.getElementById('apd-req-box').innerHTML = `<span><strong>APD Wajib:</strong> ${z.apd}</span>`;
+        }
+
+        function confirmApdReady() {
+            const zName = document.getElementById('apd-zone-sel').value;
+            db.apdConfirmedZone = zName;
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+            db.attendances.unshift({
+                id: 'APD-' + Date.now(), kind: 'CEK APD', user: db.user.name,
+                area: zName, detail: `APD dikonfirmasi (${ZONES[zName].apd})`, time
+            });
+            persist();
+            renderAll();
+            toast(`APD untuk ${zName} terverifikasi`);
+        }
+
+        // ==================== FOTO & LAPOR CAPA ====================
+        function handlePhoto(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            const rd = new FileReader();
+            rd.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    const sc = img.width > 800 ? 800 / img.width : 1;
+                    c.width = img.width * sc; c.height = img.height * sc;
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    photoUrl = c.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('ph-img').src = photoUrl;
+                    document.getElementById('ph-empty').classList.add('hidden');
+                    document.getElementById('ph-box').classList.remove('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            rd.readAsDataURL(f);
+        }
+
+        function removePhoto(e) {
+            if (e) e.stopPropagation();
+            photoUrl = null;
+            document.getElementById('l-photo').value = '';
+            document.getElementById('ph-empty').classList.remove('hidden');
+            document.getElementById('ph-box').classList.add('hidden');
+        }
+
+        document.getElementById('form-lapor').addEventListener('submit', e => {
+            e.preventDefault();
+            const type = document.getElementById('l-type').value;
+            const severity = document.getElementById('l-sev').value;
+            const zone = document.getElementById('l-zone').value;
+            const title = document.getElementById('l-title').value.trim();
+            const desc = document.getElementById('l-desc').value.trim();
+
+            db.reports.unshift({
+                id: (type === 'Near-Miss' ? 'NM-' : 'HZ-') + Math.floor(402 + Math.random() * 590),
+                type, severity, zone, title, desc, photo: photoUrl,
+                reporter: db.user.name, status: 'Open',
+                capa: 'Menunggu tindakan perbaikan HSE.', rewardGiven: false
+            });
+            addPts(db.user.name, 25);
+            persist();
+            e.target.reset();
+            removePhoto();
+            renderAll();
+            toast(`+25 PTS • ${type} tersimpan`);
+        });
+
+        function openCapaModal(id) {
+            const r = db.reports.find(x => x.id === id);
+            if (!r) return;
+            const isHse = db.user.role === 'hse';
+            document.getElementById('capa-modal-box').innerHTML = `
+                <div class="bg-stone-950 text-white p-4 flex items-center justify-between">
+                    <div>
+                        <span class="font-mono text-xs text-amber-400">${r.id} • ${r.type}</span>
+                        <h3 class="font-extrabold text-sm mt-0.5">${r.title}</h3>
+                    </div>
+                    <button onclick="closeModal('capa-modal')" class="text-stone-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
+                    ${r.photo ? `<img src="${r.photo}" alt="Bukti" class="w-full max-h-52 object-cover rounded-2xl border border-stone-200">` : ''}
+                    <p class="text-stone-600"><strong>Zona:</strong> ${r.zone} • <strong>Risiko:</strong> ${r.severity} • <strong>Pelapor:</strong> ${r.reporter}</p>
+                    <p class="text-stone-700">${r.desc}</p>
+                    <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200">
+                        <strong>CAPA:</strong> <span class="text-stone-700">${r.capa}</span>
+                    </div>
+                    ${isHse ? `
+                        <div class="space-y-2 pt-2 border-t border-stone-100">
+                            <select id="m-st" class="w-full rounded-xl border border-stone-300 px-3 py-2 font-bold">
+                                ${['Open', 'Perbaikan', 'Selesai'].map(s => `<option value="${s}" ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                            <input type="text" id="m-cp" value="${r.capa}" class="w-full rounded-xl border border-stone-300 px-3 py-2">
+                            <button onclick="saveCapa('${r.id}')" class="w-full bg-stone-950 text-white font-extrabold py-2.5 rounded-xl">Simpan CAPA</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            openModal('capa-modal');
+        }
+
+        function saveCapa(id) {
+            const r = db.reports.find(x => x.id === id);
+            if (!r) return;
+            const st = document.getElementById('m-st').value;
+            r.status = st;
+            r.capa = document.getElementById('m-cp').value.trim() || r.capa;
+            if (st === 'Selesai' && !r.rewardGiven) {
+                r.rewardGiven = true;
+                addPts(r.reporter, 30);
+                toast(`${id} Selesai • +30 PTS ke ${r.reporter}`);
+            } else {
+                toast(`${id} → ${st}`);
+            }
+            persist();
+            closeModal('capa-modal');
+            renderAll();
+        }
+
+        // ==================== HIRADC & JSA ====================
+        function riskBadge(sc) {
+            if (sc >= 15) return { txt: 'Tinggi', cls: 'bg-red-100 text-red-900' };
+            if (sc >= 6) return { txt: 'Sedang', cls: 'bg-amber-100 text-amber-950' };
+            return { txt: 'Rendah', cls: 'bg-emerald-100 text-emerald-900' };
+        }
+
+        function loadTemplate() {
+            const k = document.getElementById('tpl-pick').value;
+            (TEMPLATES[k] || TEMPLATES.welding).forEach(x => {
+                db.hiradc.unshift({ id: 'HJ-' + Math.floor(10 + Math.random() * 890), ...x });
+            });
+            persist();
+            renderAll();
+            toast('Template HIRADC & JSA ditambahkan');
+        }
+
+        document.getElementById('form-hj').addEventListener('submit', e => {
+            e.preventDefault();
+            db.hiradc.unshift({
+                id: 'HJ-' + Math.floor(10 + Math.random() * 890),
+                kind: document.getElementById('hj-kind').value,
+                act: document.getElementById('hj-act').value.trim(),
+                step: document.getElementById('hj-step').value.trim(),
+                haz: document.getElementById('hj-haz').value.trim(),
+                l: Number(document.getElementById('hj-l').value),
+                s: Number(document.getElementById('hj-s').value),
+                ctrl: document.getElementById('hj-ctrl').value.trim()
+            });
+            persist();
+            e.target.reset();
+            renderAll();
+            toast('Data HIRADC & JSA tersimpan');
+        });
+
+        function delHj(id) {
+            db.hiradc = db.hiradc.filter(x => x.id !== id);
+            persist();
+            renderAll();
+        }
+
+        function makeExcelDownload(filename, sheet, headers, rows) {
+            const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
+            const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportHiradcExcel() {
+            const rows = db.hiradc.map(r => {
+                const sc = r.l * r.s;
+                return [r.kind, r.act, r.step, r.haz, r.l, r.s, sc, riskBadge(sc).txt, r.ctrl];
+            });
+            makeExcelDownload('SafeTalk360_HIRADC_JSA.xls', 'HIRADC_JSA', ['Tipe', 'Aktivitas', 'Langkah', 'Bahaya', 'L', 'S', 'Skor', 'Level', 'Pengendalian'], rows);
+            toast('File Excel HIRADC & JSA diunduh');
+        }
+
+        function importCsv(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            const rd = new FileReader();
+            rd.onload = ev => {
+                const lines = ev.target.result.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+                let n = 0;
+                lines.forEach((line, i) => {
+                    const cols = line.split(line.includes(';') ? ';' : ',').map(c => c.replace(/^"|"$/g, '').trim());
+                    if (i === 0 && cols[0]?.toLowerCase().includes('tipe')) return;
+                    if (cols.length >= 6) {
+                        db.hiradc.unshift({
+                            id: 'IMP-' + Math.floor(100 + Math.random() * 899),
+                            kind: cols[0] || 'HIRADC & JSA', act: cols[1] || 'Aktivitas',
+                            step: cols[2] || 'Langkah', haz: cols[3] || 'Bahaya',
+                            l: Number(cols[4]) || 2, s: Number(cols[5]) || 3,
+                            ctrl: cols[6] || 'Pengendalian K3'
+                        });
+                        n++;
+                    }
+                });
+                persist();
+                renderAll();
+                e.target.value = '';
+                toast(`${n} baris diimpor`);
+            };
+            rd.readAsText(f);
+        }
+
+        // ==================== CHECKLIST INSPEKSI ====================
+        function renderInsp() {
+            const cat = document.getElementById('insp-cat').value;
+            const list = INSP_ITEMS[cat];
+            const el = document.getElementById('insp-rows');
+            el.innerHTML = '';
+            let ok = 0, fail = 0;
+            list.forEach((it, i) => {
+                if (it.status === 'pass') ok++; else fail++;
+                el.innerHTML += `
+                    <div class="py-3 flex items-center justify-between gap-3">
+                        <span class="text-xs sm:text-sm font-semibold text-stone-800">${i + 1}. ${it.text}</span>
+                        <div class="flex gap-1.5 shrink-0">
+                            <button onclick="setInsp('${cat}','${it.id}','pass')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${it.status === 'pass' ? 'bg-emerald-700 text-white' : 'bg-stone-100 text-stone-600'}">OK</button>
+                            <button onclick="setInsp('${cat}','${it.id}','fail')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${it.status === 'fail' ? 'bg-red-600 text-white' : 'bg-stone-100 text-stone-600'}">Temuan</button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('insp-pct').textContent = `${Math.round((ok / list.length) * 100)}%`;
+            document.getElementById('insp-info').textContent = fail ? `${fail} temuan akan masuk CAPA saat disimpan.` : 'Semua sesuai.';
+        }
+
+        function setInsp(cat, id, st) {
+            const it = INSP_ITEMS[cat].find(x => x.id === id);
+            if (it) { it.status = st; renderInsp(); }
+        }
+
+        function saveInsp() {
+            const sel = document.getElementById('insp-cat');
+            const label = sel.options[sel.selectedIndex].text;
+            const fails = INSP_ITEMS[sel.value].filter(x => x.status === 'fail');
+            fails.forEach(f => {
+                db.reports.unshift({
+                    id: 'IN-' + Math.floor(400 + Math.random() * 590), type: 'Potensi Bahaya', severity: 'Sedang',
+                    zone: 'Line Produksi 1', title: `[Inspeksi ${label}] ${f.text}`, desc: 'Temuan checklist inspeksi.',
+                    photo: null, reporter: db.user.name, status: 'Open', capa: 'Dari checklist inspeksi.', rewardGiven: false
+                });
+            });
+            addPts(db.user.name, 20);
+            persist();
+            renderAll();
+            toast(`+20 PTS • Inspeksi disimpan (${fails.length} temuan)`);
+        }
+
+        function exportInspXls() {
+            const sel = document.getElementById('insp-cat');
+            const label = sel.options[sel.selectedIndex].text;
+            const rows = INSP_ITEMS[sel.value].map((x, i) => [i + 1, label, x.text, x.status === 'pass' ? 'OK' : 'TEMUAN', db.user.name]);
+            makeExcelDownload(`Inspeksi_${sel.value}.xls`, 'Inspeksi', ['No', 'Kategori', 'Item', 'Status', 'Petugas'], rows);
+            toast('Excel inspeksi diunduh');
+        }
+
+        function exportInspPdf() {
+            const sel = document.getElementById('insp-cat');
+            const label = sel.options[sel.selectedIndex].text;
+            const list = INSP_ITEMS[sel.value];
+            const w = window.open('', '_blank');
+            if (!w) return toast('Izinkan pop-up untuk cetak PDF');
+            w.document.write(`<html><head><title>Inspeksi K3</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:8px;font-size:12px}</style></head><body><h2>Checklist Inspeksi: ${label}</h2><p>Petugas: ${db.user.name}</p><table><thead><tr><th>No</th><th>Item</th><th>Status</th></tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td>${x.text}</td><td>${x.status === 'pass' ? 'OK' : 'TEMUAN'}</td></tr>`).join('')}</tbody></table><script>window.print();<\/script></body></html>`);
+            w.document.close();
+        }
+
+        // ==================== PETA & BLUETOOTH ====================
+        function drawMap() {
+            const el = document.getElementById('map-view');
+            if (!el || typeof L === 'undefined') return;
+            if (!mapRef) {
+                mapRef = L.map('map-view').setView([-6.2299, 106.8301], 17);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(mapRef);
+                mapGrp = L.layerGroup().addTo(mapRef);
+            }
+            mapRef.invalidateSize();
+            mapGrp.clearLayers();
+
+            Object.entries(ZONES).forEach(([zName, z]) => {
+                const sel = db.beacon === zName;
+                L.circleMarker([z.lat, z.lng], {
+                    radius: sel ? 10 : 7, color: '#0f172a', weight: 2,
+                    fillColor: sel ? '#0284c7' : '#16a34a', fillOpacity: 0.9
+                }).bindPopup(`<strong>${zName}</strong><br>${z.ble} (${z.dist})<br>APD: ${z.apd}`).addTo(mapGrp);
+            });
+
+            db.reports.forEach((r, idx) => {
+                const base = ZONES[r.zone] || ZONES['Line Produksi 1'];
+                const col = (r.type !== 'Near-Miss' || r.severity === 'Tinggi') ? '#dc2626' : '#f59e0b';
+                L.circle([base.lat + ((idx % 3) - 1) * 0.0002, base.lng + (((idx + 1) % 3) - 1) * 0.0002], {
+                    radius: 24, color: col, fillColor: col, fillOpacity: 0.25, weight: 2
+                }).bindPopup(`<strong style="color:${col}">${r.type}</strong><br><b>${r.title}</b><br>${r.zone}`).addTo(mapGrp);
+            });
+        }
+
+        function pickBle(zoneName) {
+            db.beacon = zoneName;
+            persist();
+            renderBle();
+            drawMap();
+            const z = ZONES[zoneName];
+            if (mapRef) mapRef.setView([z.lat, z.lng], 18);
+            toast(`Beacon aktif: ${z.ble} (${z.dist})`);
+        }
+
+        function renderBle() {
+            const zName = db.beacon;
+            const z = ZONES[zName] || ZONES['Line Produksi 2 (Welding)'];
+            const alerts = db.reports.filter(r => r.zone === zName && r.status !== 'Selesai');
+
+            document.getElementById('sb-ble-tag').textContent = z.ble;
+            document.getElementById('ble-active-card').innerHTML = `
+                <div class="flex items-center justify-between">
+                    <strong class="text-sky-950">${z.ble} • ${zName}</strong>
+                    <span class="font-mono text-[10px] font-extrabold text-sky-800">${z.dist} (${z.rssi})</span>
+                </div>
+                <p class="text-sky-900">APD wajib: ${z.apd}</p>
+                <p class="font-bold ${alerts.length ? 'text-red-700' : 'text-emerald-800'}">
+                    ${alerts.length ? `Peringatan: ${alerts.length} temuan aktif di zona ini.` : 'Status zona: Aman.'}
+                </p>
+            `;
+
+            const list = document.getElementById('ble-zones');
+            list.innerHTML = '';
+            Object.entries(ZONES).forEach(([name, item]) => {
+                const on = name === zName;
+                list.innerHTML += `
+                    <button type="button" onclick="pickBle('${name}')" class="w-full p-3 rounded-2xl border text-left transition ${on ? 'bg-stone-950 text-white border-stone-950' : 'bg-stone-50 hover:bg-stone-100 text-stone-900 border-stone-200'}">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-mono font-bold ${on ? 'text-sky-400' : 'text-sky-700'}">${item.ble}</span>
+                            <span class="font-mono text-[10px] opacity-75">${item.dist}</span>
+                        </div>
+                        <p class="text-xs font-extrabold mt-0.5">${name}</p>
+                    </button>
+                `;
+            });
+        }
+
+        async function scanBle() {
+            const note = document.getElementById('ble-scan-note');
+            if (!navigator.bluetooth) {
+                note.textContent = 'Web Bluetooth tidak didukung browser ini; gunakan pilihan beacon di atas.';
+                return;
+            }
+            try {
+                note.textContent = 'Memindai perangkat BLE...';
+                const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+                note.textContent = `Terhubung: ${dev.name || dev.id}`;
+            } catch (_) {
+                note.textContent = 'Pemindaian dibatalkan.';
+            }
+        }
+
+        // ==================== ABSEN, INDUCTION & REWARD ====================
+        document.getElementById('form-absen').addEventListener('submit', e => {
+            e.preventDefault();
+            const area = document.getElementById('ab-zone').value;
+            const detail = document.getElementById('ab-fit').value;
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+            db.attendances.unshift({ id: 'AB-' + Date.now(), kind: 'ABSEN MASUK', user: db.user.name, area, detail, time });
+            persist();
+            renderAll();
+            toast('Absen harian tercatat');
+        });
+
+        document.getElementById('form-ind').addEventListener('submit', e => {
+            e.preventDefault();
+            const detail = document.getElementById('ind-topik').value;
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+            db.attendances.unshift({ id: 'IN-' + Date.now(), kind: 'SAFETY INDUCTION', user: db.user.name, area: db.user.area, detail, time });
+            addPts(db.user.name, 15);
+            e.target.reset();
+            persist();
+            renderAll();
+            toast('+15 PTS • Safety Induction tercatat');
+        });
+
+        document.getElementById('form-aw').addEventListener('submit', e => {
+            e.preventDefault();
+            if (db.user.role !== 'hse') return toast('Ubah peran ke HSE untuk memberi penghargaan');
+            const recipient = document.getElementById('aw-who').value.trim();
+            const title = document.getElementById('aw-title').value;
+            const points = Number(document.getElementById('aw-pts').value) || 50;
+            const reward = document.getElementById('aw-rew').value.trim();
+            const note = document.getElementById('aw-note').value.trim();
+            db.awards.unshift({ id: 'AW-' + Date.now(), recipient, title, points, reward, note, by: `${db.user.name} (HSE)` });
+            addPts(recipient, points);
+            persist();
+            renderAll();
+            toast(`Penghargaan & +${points} PTS diberikan ke ${recipient}`);
+        });
+
+        // ==================== RENDER ALL ====================
+        function renderAll() {
+            const isHse = db.user.role === 'hse';
+            const acc = db.accounts.find(a => a.name.toLowerCase() === db.user.name.toLowerCase());
+            const pts = acc ? (acc.points || 0) : (db.user.points || 0);
+            db.user.points = pts;
+
+            document.getElementById('r-btn-w').className = !isHse ? 'py-1.5 rounded-xl bg-emerald-700 text-white transition' : 'py-1.5 rounded-xl text-stone-400 hover:text-white transition';
+            document.getElementById('r-btn-h').className = isHse ? 'py-1.5 rounded-xl bg-amber-400 text-stone-950 font-extrabold transition' : 'py-1.5 rounded-xl text-stone-400 hover:text-white transition';
+
+            document.getElementById('sb-user').textContent = db.user.name;
+            document.getElementById('sb-meta').textContent = `${isHse ? 'HSE' : 'PEKERJA'} • ${pts} PTS`;
+            document.getElementById('sb-meta').className = isHse ? 'font-mono text-[10px] text-amber-400' : 'font-mono text-[10px] text-emerald-400';
+            document.getElementById('top-pts').textContent = pts;
+
+            const topAw = db.awards[0];
+            if (topAw) {
+                document.getElementById('home-award-title').textContent = `${topAw.title}: ${topAw.recipient} (+${topAw.points} PTS)`;
+                document.getElementById('home-award-sub').textContent = `Reward: ${topAw.reward} — ${topAw.note}`;
+            }
+
+            document.getElementById('h-rep-cnt').textContent = db.reports.length;
+            document.getElementById('h-hj-cnt').textContent = db.hiradc.length;
+            document.getElementById('h-att-cnt').textContent = db.attendances.length;
+            document.getElementById('m-capa-badge').textContent = db.reports.filter(r => r.status !== 'Selesai').length;
+
+            document.getElementById('apd-check-status').textContent = db.apdConfirmedZone
+                ? `Terverifikasi: ${db.apdConfirmedZone}`
+                : 'Belum dicek';
+            document.getElementById('apd-check-status').className = db.apdConfirmedZone
+                ? 'font-mono text-xs font-bold px-3 py-1 rounded-xl bg-emerald-100 text-emerald-900'
+                : 'font-mono text-xs font-bold px-3 py-1 rounded-xl bg-stone-100 text-stone-700';
+
+            document.getElementById('home-recent').innerHTML = db.reports.slice(0, 4).map(r => `
+                <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${r.photo ? `<img src="${r.photo}" alt="Bukti" class="w-11 h-11 rounded-xl object-cover shrink-0">` : `<div class="w-11 h-11 rounded-xl bg-stone-200 text-stone-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></div>`}
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-stone-950 truncate">${r.title}</p>
+                            <p class="text-[11px] text-stone-500 truncate">${r.type} • ${r.zone} • ${r.status}</p>
+                        </div>
+                    </div>
+                    <button onclick="openCapaModal('${r.id}')" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-stone-300 shrink-0">Buka</button>
+                </div>
+            `).join('');
+
+            document.getElementById('capa-cards').innerHTML = db.reports.map(r => `
+                <div class="bg-white rounded-3xl p-4 border border-stone-200 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-950">${r.type}</span>
+                            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-800 ml-1">${r.status}</span>
+                            <h4 class="text-sm font-extrabold text-stone-950 mt-1">${r.title}</h4>
+                            <p class="text-xs text-stone-500">${r.zone} • Risiko ${r.severity} • Pelapor: ${r.reporter}</p>
+                        </div>
+                        <button onclick="openCapaModal('${r.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 ${isHse ? 'bg-amber-400 text-stone-950' : 'bg-stone-100 text-stone-900'}">
+                            ${isHse ? 'Kelola' : 'Detail'}
+                        </button>
+                    </div>
+                    ${r.photo ? `<img src="${r.photo}" alt="Bukti" class="w-full max-h-48 object-cover rounded-2xl border border-stone-200">` : ''}
+                    <p class="text-xs text-stone-600">${r.desc}</p>
+                    <p class="text-xs text-stone-700 bg-stone-50 px-3 py-2 rounded-xl border border-stone-100"><strong>CAPA:</strong> ${r.capa}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('hj-tbody').innerHTML = db.hiradc.map(r => {
+                const sc = r.l * r.s;
+                const b = riskBadge(sc);
+                return `
+                    <tr>
+                        <td class="p-3 font-mono font-bold">${r.kind}</td>
+                        <td class="p-3 font-bold">${r.act}</td>
+                        <td class="p-3">${r.step}</td>
+                        <td class="p-3">${r.haz}</td>
+                        <td class="p-3 font-mono font-bold">${sc}</td>
+                        <td class="p-3"><span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded ${b.cls}">${b.txt}</span></td>
+                        <td class="p-3">${r.ctrl}</td>
+                        <td class="p-3 text-right"><button onclick="delHj('${r.id}')" class="text-red-600 hover:underline font-bold">Hapus</button></td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('ab-logs').innerHTML = db.attendances.map(a => `
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span><strong>${a.user}</strong> • <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100">${a.kind}</span> ${a.area} — ${a.detail}</span>
+                    <span class="font-mono text-stone-400">${a.time}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('aw-list').innerHTML = db.awards.map(w => `
+                <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <strong class="text-sm font-extrabold text-stone-950">${w.title} — ${w.recipient}</strong>
+                        <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-300 text-stone-950">+${w.points} PTS</span>
+                    </div>
+                    <p class="text-xs text-stone-700">${w.note}</p>
+                    <p class="text-[11px] font-bold text-amber-950">Reward: ${w.reward}</p>
+                </div>
+            `).join('');
+
+            const sorted = [...db.accounts].sort((a, b) => (b.points || 0) - (a.points || 0));
+            document.getElementById('lb-list').innerHTML = sorted.map((x, idx) => `
+                <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
+                    <span><strong class="font-mono text-stone-400 mr-2">#${idx + 1}</strong> <strong>${x.name}</strong> <span class="text-stone-500">(${x.role.toUpperCase()})</span></span>
+                    <span class="font-mono font-extrabold text-emerald-800">${x.points || 0} PTS</span>
+                </div>
+            `).join('');
+
+            updateApdHint();
+            renderInsp();
+            renderBle();
+            renderSosUI();
+
+            const ctx = document.getElementById('homeChart');
+            if (ctx && typeof Chart !== 'undefined') {
+                if (chartRef) chartRef.destroy();
+                chartRef = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Near-Miss', 'Potensi Bahaya', 'Insiden'],
+                        datasets: [{
+                            data: ['Near-Miss', 'Potensi Bahaya', 'Insiden / Cedera'].map(t => db.reports.filter(r => r.type === t).length),
+                            backgroundColor: ['#f59e0b', '#dc2626', '#1c1917'],
+                            borderWidth: 2, borderColor: '#ffffff'
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+        }
+
+        function openModal(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
