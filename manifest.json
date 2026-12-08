@@ -1,1 +1,16 @@
-
+{
+  "name": "SafeTalk360 — HSE & Field Operations",
+  "short_name": "SafeTalk360",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#141715",
+  "theme_color": "#161917",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
