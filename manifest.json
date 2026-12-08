@@ -1,16 +1,27 @@
 {
   "name": "SafeTalk360 — HSE & Field Operations",
   "short_name": "SafeTalk360",
+  "description": "Aplikasi pemantauan area kerja, pelaporan bahaya/near-miss, HIRADC & JSA, inspeksi K3, dan panggilan darurat SOS.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#141715",
   "theme_color": "#161917",
+  "lang": "id",
+  "categories": ["business", "productivity", "utilities"],
   "icons": [
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
