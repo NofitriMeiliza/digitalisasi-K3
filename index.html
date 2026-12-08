@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 <head>
+    <link rel="manifest" href="./manifest.json">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SafeTalk360 — HSE & Field Operations</title>
@@ -1533,7 +1534,9 @@
         function closeModal(id) {
             const m = document.getElementById(id);
             m.classList.add('hidden'); m.classList.remove('flex');
+            navigator.serviceWorker.register('./sw.js')
         }
     </script>
+    
 </body>
 </html>
